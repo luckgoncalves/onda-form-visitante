@@ -3,17 +3,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, ChevronDown, ChevronRight, Handshake, LayoutGrid, User } from 'lucide-react';
+import { ArrowRight, CalendarCheck, ChevronDown, ChevronRight, Handshake, LayoutGrid, User } from 'lucide-react';
 import { checkAuth } from '@/app/actions';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { resolverVisualMinisterio } from '@/config/ministerio-visual';
 import { getEntradaMinisterio, MinisterioNav } from '@/config/navigation';
+import { rotuloCultoCompleto } from '@/components/escalas/escala-ui';
 
 type MinisterioLideres = { id: string; nome: string; icone: string | null; cor: string | null; lideres: string[] };
 type Faltando = 'phone' | 'photo' | 'company';
 type CategoriaHub = { id: string; nome: string; total: number };
 type ResumoCategorias = { totalEmpresas: number; categorias: CategoriaHub[] };
+type ResumoEscalas = {
+  pendentes: number;
+  proxima: { culto: { nome: string; inicio: string }; funcao: string; ministerio: string } | null;
+};
 type Secao<T> = { estado: 'carregando' | 'erro' | 'pronto'; dados?: T };
 
 const CARD = 'rounded-2xl border border-[#ECEDF3] bg-white';
@@ -67,6 +72,7 @@ export default function InicioPage() {
   // null enquanto carrega; [] = sem ministério
   const [meusMinisterios, setMeusMinisterios] = useState<MinisterioNav[] | null>(null);
   const [faltando, setFaltando] = useState<Faltando[]>([]);
+  const [escalas, setEscalas] = useState<ResumoEscalas | null>(null);
 
   const carregarCategorias = useCallback(async () => {
     setCategorias({ estado: 'carregando' });
@@ -110,6 +116,11 @@ export default function InicioPage() {
       setMeusMinisterios(user.ministeriosNav);
       // Líderes só para quem ainda não participa de um ministério
       if (!user.temMinisterio) carregarLideres();
+      else
+        fetch('/api/minhas-escalas/resumo')
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => data && setEscalas(data))
+          .catch(() => {});
     });
   }, [router, carregarCategorias, carregarLideres]);
 
@@ -134,6 +145,40 @@ export default function InicioPage() {
       <div className="grid gap-6 px-4 pb-6 pt-4 md:px-6 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] lg:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           {meusMinisterios === null && <Skeleton className="h-40 w-full rounded-2xl" />}
+
+          {/* Minhas escalas: escalas aguardando resposta e a próxima escala */}
+          {comMinisterio && (
+            <Link
+              href="/minhas-escalas"
+              className={cn(
+                CARD,
+                'flex min-h-[76px] items-center gap-3 p-4 transition-colors hover:bg-[#F8F9FC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-onda-blue/40',
+                !!escalas?.pendentes && 'border-[#5290BD]'
+              )}
+            >
+              <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E8E9F4] text-onda-blue">
+                <CalendarCheck className="h-[22px] w-[22px]" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2">
+                  <span className="text-base font-bold text-[#0E1024]">Minhas escalas</span>
+                  {!!escalas?.pendentes && (
+                    <span className="rounded-full bg-onda-blue px-2 py-0.5 text-xs font-bold text-white">
+                      {escalas.pendentes} {escalas.pendentes === 1 ? 'pendente' : 'pendentes'}
+                    </span>
+                  )}
+                </span>
+                <span className="block truncate text-sm text-[#4A5068]">
+                  {!escalas
+                    ? 'Confirme suas escalas e marque indisponibilidade'
+                    : escalas.proxima
+                      ? `Próxima: ${escalas.proxima.ministerio} · ${escalas.proxima.funcao} — ${rotuloCultoCompleto(escalas.proxima.culto.inicio, escalas.proxima.culto.nome)}`
+                      : 'Nenhuma escala nos próximos cultos'}
+                </span>
+              </span>
+              <ChevronRight aria-hidden="true" className="h-5 w-5 shrink-0 text-[#4A5068]" />
+            </Link>
+          )}
 
           {/* Seus ministérios: atalho para a página de entrada de cada ministério */}
           {comMinisterio && (

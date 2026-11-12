@@ -208,8 +208,8 @@ model users {
   gruposLiderados grupo[]
 
   // Relação com ministérios
-  ministeriosLiderados   Ministerio[] @relation("MinisterioLider")
-  ministeriosCoLiderados Ministerio[] @relation("MinisterioCoLider")
+  ministeriosLiderados   Ministerio[]     @relation("MinisterioLider")
+  ministeriosCoLiderados Ministerio[]     @relation("MinisterioCoLider")
   ministerios            UserMinisterio[]
 
   // Relação com empresas
@@ -220,16 +220,21 @@ model users {
   formResponses FormResponse[] @relation("FormResponses")
 
   // Relação com chamados
-  chamadosAbertos     Chamado[]            @relation("ChamadosAbertos")
-  chamadosResponsavel Chamado[]            @relation("ChamadosResponsavel")
+  chamadosAbertos     Chamado[]           @relation("ChamadosAbertos")
+  chamadosResponsavel Chamado[]           @relation("ChamadosResponsavel")
   comentariosChamado  ChamadoComentario[]
-  historicoChamados   ChamadoHistorico[]   @relation("HistoricoChamados")
+  historicoChamados   ChamadoHistorico[]  @relation("HistoricoChamados")
 
   // Relação com push subscriptions
   pushSubscriptions PushSubscription[]
 
   // Relação com checklists de inspeção
   checklists ChecklistInspecao[]
+
+  // Escalas
+  escalas            Escala[]            @relation("EscalaMembro")
+  escalasAtribuidas  Escala[]            @relation("EscalaAtribuidaPor")
+  indisponibilidades Indisponibilidade[]
 }
 
 model PushSubscription {
@@ -395,6 +400,8 @@ model Ministerio {
   chamados  Chamado[]
   campos    CampoMinisterio[]
   navConfig MinisterioNavConfig?
+  funcoes   FuncaoMinisterio[]
+  escalas   Escala[]
 }
 
 model MinisterioNavConfig {
@@ -408,10 +415,10 @@ model MinisterioNavConfig {
 }
 
 model UserMinisterio {
-  id          String   @id @default(cuid())
-  userId      String
+  id           String   @id @default(cuid())
+  userId       String
   ministerioId String
-  createdAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
 
   // Relações
   user       users      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -473,10 +480,10 @@ model CampoMinisterio {
 }
 
 model ChamadoResposta {
-  id        String   @id @default(cuid())
+  id        String @id @default(cuid())
   chamadoId String
   campoId   String
-  valor     String   @db.Text
+  valor     String @db.Text
 
   chamado Chamado         @relation(fields: [chamadoId], references: [id], onDelete: Cascade)
   campo   CampoMinisterio @relation(fields: [campoId], references: [id])
@@ -532,4 +539,87 @@ model ChecklistItem {
   updatedAt DateTime @updatedAt
 
   topico ChecklistTopico @relation(fields: [topicoId], references: [id], onDelete: Cascade)
+}
+
+// ─── Escalas dos ministérios ──────────────────────────────────────────────────
+
+enum EscalaStatus {
+  PENDENTE
+  CONFIRMADO
+  RECUSADO
+}
+
+// Culto fixo da semana (cadastrado pela administração); gera as datas automaticamente
+model CultoRecorrente {
+  id        String   @id @default(cuid())
+  nome      String // "Culto manhã"
+  diaSemana Int // 0 = domingo … 6 = sábado
+  hora      String // "10:00" (America/Sao_Paulo)
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cultos Culto[]
+}
+
+model Culto {
+  id           String   @id @default(cuid())
+  nome         String
+  inicio       DateTime
+  recorrenteId String?
+  createdAt    DateTime @default(now())
+
+  recorrente CultoRecorrente? @relation(fields: [recorrenteId], references: [id], onDelete: SetNull)
+  escalas    Escala[]
+
+  @@unique([recorrenteId, inicio])
+  @@index([inicio])
+}
+
+// Vaga do ministério na escala ("Vocal 1", "Bateria"); desativar em vez de apagar
+model FuncaoMinisterio {
+  id           String   @id @default(cuid())
+  ministerioId String
+  nome         String
+  ordem        Int      @default(0)
+  ativo        Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  ministerio Ministerio @relation(fields: [ministerioId], references: [id], onDelete: Cascade)
+  escalas    Escala[]
+}
+
+model Escala {
+  id             String       @id @default(cuid())
+  cultoId        String
+  ministerioId   String
+  funcaoId       String
+  userId         String
+  status         EscalaStatus @default(PENDENTE)
+  atribuidoPorId String
+  atribuidoEm    DateTime     @default(now())
+  respondidoEm   DateTime?
+
+  culto        Culto            @relation(fields: [cultoId], references: [id], onDelete: Cascade)
+  ministerio   Ministerio       @relation(fields: [ministerioId], references: [id], onDelete: Cascade)
+  funcao       FuncaoMinisterio @relation(fields: [funcaoId], references: [id], onDelete: Cascade)
+  user         users            @relation("EscalaMembro", fields: [userId], references: [id], onDelete: Cascade)
+  atribuidoPor users            @relation("EscalaAtribuidaPor", fields: [atribuidoPorId], references: [id])
+
+  // Uma vaga tem no máximo uma pessoa (o mesmo membro pode ter várias vagas no culto: é o "conflito")
+  @@unique([cultoId, funcaoId])
+  @@index([userId])
+}
+
+// Dia em que o membro não pode servir (vale para todos os ministérios)
+model Indisponibilidade {
+  id        String   @id @default(cuid())
+  userId    String
+  data      String // "2026-10-18" (dia local)
+  createdAt DateTime @default(now())
+
+  user users @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, data])
 }

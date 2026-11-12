@@ -400,7 +400,9 @@ export async function checkAuth() {
       cor: string | null;
       paginaInicial: string | null;
       paginasHabilitadas: string[];
+      lidera: boolean;
     }[] = [];
+    const lideraIds = new Set([...user.ministeriosLiderados, ...user.ministeriosCoLiderados].map((m) => m.id));
     for (const m of [
       ...user.ministeriosLiderados,
       ...user.ministeriosCoLiderados,
@@ -414,6 +416,7 @@ export async function checkAuth() {
         cor: m.cor,
         paginaInicial: m.navConfig?.paginaInicial ?? null,
         paginasHabilitadas: m.navConfig ? parsePages(m.navConfig.paginasHabilitadas) : [],
+        lidera: lideraIds.has(m.id),
       });
     }
 

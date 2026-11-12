@@ -369,11 +369,11 @@ export function MoreMenuSheet({
                                 active={!!item.href && item.href === activeHref}
                                 badgeCount={badgeFor(item, dep.id)}
                                 inDepartment
-                                // "Chamados" dentro de um ministério abre a lista já filtrada por ele
+                                // "Chamados" e "Escalas" dentro de um ministério abrem já filtrados por ele
                                 onSelect={(i) =>
                                   handleNavigate(
-                                    i.href === '/chamados' && dep.id !== 'gestao'
-                                      ? { href: `/chamados?ministerio=${encodeURIComponent(dep.id)}` }
+                                    (i.href === '/chamados' || i.href === '/escalas') && dep.id !== 'gestao'
+                                      ? { href: `${i.href}?ministerio=${encodeURIComponent(dep.id)}` }
                                       : i
                                   )
                                 }

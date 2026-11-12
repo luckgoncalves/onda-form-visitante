@@ -1,5 +1,8 @@
 import {
   Building,
+  CalendarCheck,
+  CalendarClock,
+  CalendarDays,
   ClipboardCheck,
   FileText,
   LayoutDashboard,
@@ -190,7 +193,14 @@ export type MinisterioNav = {
   cor?: string | null;
   paginaInicial?: string | null;
   paginasHabilitadas: string[];
+  /** Líder ou co-líder: vê "Escalas" no departamento */
+  lidera?: boolean;
 };
+
+// Escalas: fora de navigationItems para não aparecer na configuração de páginas dos ministérios
+export const minhasEscalasItem: NavigationItem = { label: 'Minhas escalas', href: '/minhas-escalas', icon: CalendarCheck };
+export const escalasItem: NavigationItem = { label: 'Escalas', href: '/escalas', icon: CalendarDays };
+export const cultosItem: NavigationItem = { label: 'Cultos', href: '/dashboard/cultos', icon: CalendarClock };
 
 export type NavDepartment = {
   id: string;
@@ -251,6 +261,13 @@ export function buildNavMenu(
     for (const m of donos) {
       porMinisterio.set(m.id, [...(porMinisterio.get(m.id) || []), item]);
     }
+  }
+
+  // Escalas: "Minhas escalas" para quem participa de ministério; "Escalas" para a liderança
+  if (ministerios.length) general.push(minhasEscalasItem);
+  if (isAdmin) gestao.push(escalasItem, cultosItem);
+  for (const m of ministerios) {
+    if (m.lidera) porMinisterio.set(m.id, [...(porMinisterio.get(m.id) || []), escalasItem]);
   }
 
   const departments: NavDepartment[] = [];
