@@ -3,7 +3,7 @@
 import { Fragment, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertTriangle, ArrowLeft, Bell, ChevronRight, Plus, Settings2 } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Bell, ChevronRight, Plus, Settings2, UserCog } from 'lucide-react';
 import { checkAuth } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -383,6 +383,16 @@ function MontarEscala() {
         >
           <Settings2 aria-hidden="true" className="h-4 w-4" />
           Configurar funções de {nomeMinisterioAtual}
+        </Link>
+      )}
+
+      {ministerioId && (
+        <Link
+          href={`/ministerios/${ministerioId}/membros`}
+          className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-onda-blue"
+        >
+          <UserCog aria-hidden="true" className="h-4 w-4" />
+          Membros de {nomeMinisterioAtual}
         </Link>
       )}
     </>

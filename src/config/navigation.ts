@@ -193,7 +193,7 @@ export type MinisterioNav = {
   cor?: string | null;
   paginaInicial?: string | null;
   paginasHabilitadas: string[];
-  /** Líder ou co-líder: vê "Escalas" no departamento */
+  /** Líder ou co-líder: vê "Escalas" e "Membros" no departamento */
   lidera?: boolean;
 };
 
@@ -201,6 +201,11 @@ export type MinisterioNav = {
 export const minhasEscalasItem: NavigationItem = { label: 'Minhas escalas', href: '/minhas-escalas', icon: CalendarCheck };
 export const escalasItem: NavigationItem = { label: 'Escalas', href: '/escalas', icon: CalendarDays };
 export const cultosItem: NavigationItem = { label: 'Cultos', href: '/dashboard/cultos', icon: CalendarClock };
+export const membrosMinisterioItem = (ministerioId: string): NavigationItem => ({
+  label: 'Membros',
+  href: `/ministerios/${ministerioId}/membros`,
+  icon: UserCog,
+});
 
 export type NavDepartment = {
   id: string;
@@ -263,11 +268,11 @@ export function buildNavMenu(
     }
   }
 
-  // Escalas: "Minhas escalas" para quem participa de ministério; "Escalas" para a liderança
+  // Escalas: "Minhas escalas" para quem participa de ministério; "Escalas" e "Membros" para a liderança
   if (ministerios.length) general.push(minhasEscalasItem);
   if (isAdmin) gestao.push(escalasItem, cultosItem);
   for (const m of ministerios) {
-    if (m.lidera) porMinisterio.set(m.id, [...(porMinisterio.get(m.id) || []), escalasItem]);
+    if (m.lidera) porMinisterio.set(m.id, [...(porMinisterio.get(m.id) || []), escalasItem, membrosMinisterioItem(m.id)]);
   }
 
   const departments: NavDepartment[] = [];
