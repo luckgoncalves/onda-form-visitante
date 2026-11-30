@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { exigirAdmin } from '@/lib/api-auth';
 import { z } from 'zod';
 
 const updateCampoSchema = z.object({
@@ -15,6 +16,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string; campoId: string } }
 ) {
+  const auth = await exigirAdmin();
+  if (auth.erro) return auth.erro;
+
   try {
     const body = await request.json();
     const validated = updateCampoSchema.parse(body);
@@ -42,6 +46,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string; campoId: string } }
 ) {
+  const auth = await exigirAdmin();
+  if (auth.erro) return auth.erro;
+
   try {
     await prisma.campoMinisterio.delete({ where: { id: params.campoId } });
     return NextResponse.json({ message: 'Campo removido' });

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
+import { exigirAdmin, exigirLogin } from '@/lib/api-auth';
 import { z } from 'zod';
 import { MINISTERIO_COR_KEYS, MINISTERIO_ICONE_KEYS } from '@/config/ministerio-visual';
 
@@ -17,6 +18,9 @@ const createMinisterioSchema = z.object({
 
 // GET /api/ministerios - Listar ministérios
 export async function GET(request: NextRequest) {
+  const auth = await exigirLogin();
+  if (auth.erro) return auth.erro;
+
   try {
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get('page') || '1');
@@ -72,6 +76,9 @@ export async function GET(request: NextRequest) {
 
 // POST /api/ministerios - Criar ministério
 export async function POST(request: NextRequest) {
+  const auth = await exigirAdmin();
+  if (auth.erro) return auth.erro;
+
   try {
     const body = await request.json();
     const validatedData = createMinisterioSchema.parse(body);

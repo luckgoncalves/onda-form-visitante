@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
+import { exigirAdmin, exigirLogin } from '@/lib/api-auth';
 import { z } from 'zod';
 import { MINISTERIO_COR_KEYS, MINISTERIO_ICONE_KEYS } from '@/config/ministerio-visual';
 
@@ -20,6 +21,9 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const auth = await exigirLogin();
+  if (auth.erro) return auth.erro;
+
   try {
     const ministerio = await prisma.ministerio.findUnique({
       where: { id: params.id },
@@ -50,6 +54,9 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const auth = await exigirAdmin();
+  if (auth.erro) return auth.erro;
+
   try {
     const body = await request.json();
     const validatedData = updateMinisterioSchema.parse(body);
@@ -113,6 +120,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const auth = await exigirAdmin();
+  if (auth.erro) return auth.erro;
+
   try {
     const existente = await prisma.ministerio.findUnique({ where: { id: params.id } });
     if (!existente) {

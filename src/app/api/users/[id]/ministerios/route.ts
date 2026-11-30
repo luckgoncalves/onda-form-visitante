@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
+import { exigirAdmin, exigirLogin } from '@/lib/api-auth';
 
 const addMinisterioSchema = z.object({
   ministerioId: z.string().min(1, 'ID do ministério é obrigatório'),
@@ -11,6 +12,13 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  // Só a própria pessoa ou um administrador
+  const auth = await exigirLogin();
+  if (auth.erro) return auth.erro;
+  if (auth.user.id !== params.id && auth.user.role !== 'admin') {
+    return NextResponse.json({ error: 'Acesso negado' }, { status: 403 });
+  }
+
   try {
     const user = await prisma.users.findUnique({ where: { id: params.id } });
 
@@ -60,6 +68,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const auth = await exigirAdmin();
+  if (auth.erro) return auth.erro;
+
   try {
     const body = await request.json();
     const { ministerioId } = addMinisterioSchema.parse(body);
@@ -105,6 +116,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const auth = await exigirAdmin();
+  if (auth.erro) return auth.erro;
+
   try {
     const { searchParams } = new URL(request.url);
     const ministerioId = searchParams.get('ministerioId');

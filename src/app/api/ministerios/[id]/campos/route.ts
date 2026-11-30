@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
+import { exigirAdmin, exigirLogin } from '@/lib/api-auth';
 import { z } from 'zod';
 
 const createCampoSchema = z.object({
@@ -12,6 +13,9 @@ const createCampoSchema = z.object({
 
 // GET /api/ministerios/[id]/campos
 export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await exigirLogin();
+  if (auth.erro) return auth.erro;
+
   try {
     const campos = await prisma.campoMinisterio.findMany({
       where: { ministerioId: params.id },
@@ -26,6 +30,9 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
 
 // POST /api/ministerios/[id]/campos
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+  const auth = await exigirAdmin();
+  if (auth.erro) return auth.erro;
+
   try {
     const ministerio = await prisma.ministerio.findUnique({ where: { id: params.id } });
     if (!ministerio) return NextResponse.json({ error: 'Ministério não encontrado' }, { status: 404 });
