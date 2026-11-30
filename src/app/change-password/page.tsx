@@ -10,7 +10,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { checkAuth, updateUser } from "../actions";
+import { checkAuth, logout, updateUser } from "../actions";
+import { PAGINA_INICIAL } from "@/lib/pagina-inicial";
 
 const passwordSchema = z.object({
   password: z.string().min(6, "A senha deve ter pelo menos 6 caracteres"),
@@ -24,6 +25,7 @@ export default function ChangePassword() {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isLeaving, setIsLeaving] = useState(false);
 
   const form = useForm({
     resolver: zodResolver(passwordSchema),
@@ -41,7 +43,7 @@ export default function ChangePassword() {
         return;
       }
       if (!user.requirePasswordChange) {
-        router.push('/list');
+        router.push(PAGINA_INICIAL);
       }
     }
 
@@ -66,12 +68,19 @@ export default function ChangePassword() {
         requirePasswordChange: false
       });
 
-      router.push('/list');
+      router.push(PAGINA_INICIAL);
     } catch (error) {
       setError('Ocorreu um erro ao alterar a senha. Tente novamente.');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Sem trocar a senha não dá para usar o app, mas a pessoa pode sair e entrar com outra conta
+  const handleLogout = async () => {
+    setIsLeaving(true);
+    await logout();
+    router.push('/login');
   };
 
   return (
@@ -120,6 +129,16 @@ export default function ChangePassword() {
 
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? "Alterando..." : "Alterar Senha"}
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full"
+              onClick={handleLogout}
+              disabled={isLoading || isLeaving}
+            >
+              {isLeaving ? "Saindo..." : "Sair"}
             </Button>
           </form>
         </Form>
