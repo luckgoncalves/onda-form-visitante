@@ -10,7 +10,7 @@ const DIAS_ANTES = 2;
 const OFFSET = '-03:00';
 
 // GET /api/cron/lembretes-escala — Vercel Cron (vercel.json), uma vez por dia:
-// avisa quem serve nos cultos de daqui a 2 dias (confirmados e ainda pendentes)
+// avisa quem serve nos cultos de daqui a 2 dias (confirmados e ainda pendentes), uma vez por escala
 export async function GET(request: NextRequest) {
   const segredo = process.env.CRON_SECRET;
   if (!segredo || request.headers.get('authorization') !== `Bearer ${segredo}`) {
@@ -22,9 +22,11 @@ export async function GET(request: NextRequest) {
     const escalas = await prisma.escala.findMany({
       where: {
         status: { in: ['CONFIRMADO', 'PENDENTE'] },
+        lembreteEnviadoEm: null,
         culto: { inicio: { gte: new Date(`${dia}T00:00:00${OFFSET}`), lte: new Date(`${dia}T23:59:59${OFFSET}`) } },
       },
       select: {
+        id: true,
         userId: true,
         status: true,
         culto: { select: { inicio: true } },
@@ -34,7 +36,16 @@ export async function GET(request: NextRequest) {
     });
 
     // Um por vez: os e-mails já saem em fila por causa do limite do Resend
+    let enviados = 0;
     for (const e of escalas) {
+      // Marca antes de enviar: se o cron rodar de novo (ou duas vezes ao mesmo tempo), só um envia
+      const { count } = await prisma.escala.updateMany({
+        where: { id: e.id, lembreteEnviadoEm: null },
+        data: { lembreteEnviadoEm: new Date() },
+      });
+      if (count === 0) continue;
+      enviados += 1;
+
       const vaga = `${e.ministerio.nome.trim()} · ${e.funcao.nome}`;
       const detalhes = detalhesEscala(e.ministerio.nome, e.funcao.nome, e.culto.inicio);
       await notificar(
@@ -63,8 +74,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const confirmados = escalas.filter((e) => e.status === 'CONFIRMADO').length;
-    return NextResponse.json({ dia, confirmados, pendentes: escalas.length - confirmados });
+    return NextResponse.json({ dia, enviados });
   } catch (error) {
     console.error('Erro no lembrete automático de escala:', error);
     return NextResponse.json({ error: 'Erro interno do servidor' }, { status: 500 });

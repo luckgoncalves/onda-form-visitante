@@ -591,15 +591,17 @@ model FuncaoMinisterio {
 }
 
 model Escala {
-  id             String       @id @default(cuid())
-  cultoId        String
-  ministerioId   String
-  funcaoId       String
-  userId         String
-  status         EscalaStatus @default(PENDENTE)
-  atribuidoPorId String
-  atribuidoEm    DateTime     @default(now())
-  respondidoEm   DateTime?
+  id                String       @id @default(cuid())
+  cultoId           String
+  ministerioId      String
+  funcaoId          String
+  userId            String
+  status            EscalaStatus @default(PENDENTE)
+  atribuidoPorId    String
+  atribuidoEm       DateTime     @default(now())
+  respondidoEm      DateTime?
+  /// Quando saiu o lembrete automático de 2 dias antes (evita envio em dobro)
+  lembreteEnviadoEm DateTime?
 
   culto        Culto            @relation(fields: [cultoId], references: [id], onDelete: Cascade)
   ministerio   Ministerio       @relation(fields: [ministerioId], references: [id], onDelete: Cascade)
