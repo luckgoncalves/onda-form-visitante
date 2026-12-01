@@ -33,6 +33,19 @@ export function usePushNotifications() {
     navigator.serviceWorker.ready.then((registration) => {
       registration.pushManager.getSubscription().then((sub) => {
         setStatus(sub ? 'subscribed' : 'idle');
+        // Aparelho já inscrito: liga a inscrição à conta logada agora (pode ter sido ativada por outra conta)
+        if (sub) {
+          const json = sub.toJSON();
+          fetch('/api/push/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              endpoint: sub.endpoint,
+              keys: { p256dh: json.keys?.p256dh, auth: json.keys?.auth },
+              sincronizar: true,
+            }),
+          }).catch(() => {});
+        }
       });
     });
   }, [isSupported]);

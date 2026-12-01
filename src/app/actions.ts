@@ -4,6 +4,7 @@ import bcrypt from 'bcrypt'
 import { randomBytes } from 'crypto'
 import { sign, verify } from 'jsonwebtoken';
 import { cookies } from 'next/headers';
+import { PUSH_ENDPOINT_COOKIE } from '@/lib/push-cookie';
 
 // Usa o client compartilhado para não abrir um segundo pool de conexões
 const prismaClient = prisma
@@ -471,7 +472,21 @@ export async function updateMensagemEnviada(id: string) {
 }
 
 export async function logout() {
-  cookies().delete('authToken');
+  const jar = cookies();
+  const authToken = jar.get('authToken')?.value;
+  const pushEndpoint = jar.get(PUSH_ENDPOINT_COOKIE)?.value;
+
+  // Este aparelho deixa de receber as notificações da conta que está saindo
+  if (authToken && pushEndpoint) {
+    try {
+      const { userId } = verify(authToken, process.env.JWT_SECRET!) as { userId: string };
+      await prismaClient.pushSubscription.deleteMany({ where: { userId, endpoint: pushEndpoint } });
+    } catch (error) {
+      console.error('Erro ao desvincular notificações no logout:', error);
+    }
+  }
+
+  jar.delete('authToken');
   return { success: true };
 }
 
