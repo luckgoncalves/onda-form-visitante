@@ -132,10 +132,10 @@ export function layoutEmail(conteudo: string): string {
           <tr>
             <td align="center" style="padding: 40px 0;">
               <table role="presentation" style="width: 100%; max-width: 600px; border-collapse: collapse; background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);">
-                <!-- Header -->
+                <!-- Header: faixa azul com o logo do app -->
                 <tr>
-                  <td style="padding: 32px 32px 24px; text-align: center; border-bottom: 1px solid #e5e5e5;">
-                    <img src="${process.env.NEXT_PUBLIC_APP_URL || 'https://app.ondaduracuritiba.com.br'}/onda.png" alt="Onda Dura" style="max-width: 150px; height: auto;">
+                  <td style="padding: 28px 32px; text-align: center; background-color: #11187e; border-radius: 8px 8px 0 0;">
+                    <img src="${process.env.NEXT_PUBLIC_APP_URL || 'https://app.ondaduracuritiba.com.br'}/email/logo-igreja-onda-branco.png" alt="igreja onda" width="192" height="40" style="display: inline-block; width: 192px; height: 40px; border: 0;">
                   </td>
                 </tr>
                 
