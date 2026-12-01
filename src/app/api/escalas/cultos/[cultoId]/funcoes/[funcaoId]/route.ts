@@ -4,7 +4,7 @@ import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { checkAuth } from '@/app/actions';
 import { notificar } from '@/lib/notificar';
-import { dataLocal, membrosDoMinisterio, permissoesEscala, rotuloCulto, rotuloDia } from '@/lib/escalas';
+import { dataLocal, detalhesEscala, membrosDoMinisterio, permissoesEscala, rotuloCulto, rotuloDia } from '@/lib/escalas';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,13 +77,16 @@ export async function PUT(request: NextRequest, { params }: { params: { cultoId:
     }
 
     const vaga = `${funcao.ministerio.nome.trim()} · ${funcao.nome}`;
+    const detalhes = detalhesEscala(funcao.ministerio.nome, funcao.nome, culto.inicio);
     await Promise.all([
       notificar([userId], {
         title: 'Você foi escalado',
         body: `Você foi escalado: ${vaga} — ${rotuloCulto(culto.inicio)}`,
         url: '/minhas-escalas',
         assunto: `Você foi escalado: ${vaga} — ${rotuloDia(culto.inicio)}`,
-        texto: `Você foi escalado para servir em ${vaga} no culto de ${rotuloCulto(culto.inicio)}.\n\nConfirme se você pode servir. Se não puder, recuse para a liderança encontrar outra pessoa.`,
+        texto: 'Você foi escalado para servir:',
+        detalhes,
+        complemento: 'Confirme se você pode servir. Se não puder, recuse para a liderança encontrar outra pessoa.',
         acao: 'Confirmar ou recusar',
       }),
       atual &&
@@ -92,7 +95,9 @@ export async function PUT(request: NextRequest, { params }: { params: { cultoId:
           body: `Você foi removido da escala de ${vaga} — ${rotuloDia(culto.inicio)}`,
           url: '/minhas-escalas',
           assunto: `Você saiu da escala: ${vaga} — ${rotuloDia(culto.inicio)}`,
-          texto: `Você foi removido da escala de ${vaga} no culto de ${rotuloCulto(culto.inicio)}. Não precisa fazer nada.`,
+          texto: 'Você foi removido desta escala:',
+          detalhes,
+          complemento: 'Não precisa fazer nada.',
           acao: 'Ver minhas escalas',
         }),
     ]);
@@ -122,7 +127,9 @@ export async function DELETE(request: NextRequest, { params }: { params: { culto
       body: `Você foi removido da escala de ${vaga} — ${rotuloDia(culto.inicio)}`,
       url: '/minhas-escalas',
       assunto: `Você saiu da escala: ${vaga} — ${rotuloDia(culto.inicio)}`,
-      texto: `Você foi removido da escala de ${vaga} no culto de ${rotuloCulto(culto.inicio)}. Não precisa fazer nada.`,
+      texto: 'Você foi removido desta escala:',
+      detalhes: detalhesEscala(funcao.ministerio.nome, funcao.nome, culto.inicio),
+      complemento: 'Não precisa fazer nada.',
       acao: 'Ver minhas escalas',
     });
     return NextResponse.json({ ok: true });

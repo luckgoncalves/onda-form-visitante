@@ -42,6 +42,23 @@ export async function sendFormConfirmationEmail({
   body,
   fromName = 'Onda Dura',
 }: SendEmailParams): Promise<{ success: boolean; error?: string }> {
+  return sendEmail({ to, subject, html: formatEmailBody(body), fromName });
+}
+
+/**
+ * Envia um e-mail com HTML pronto (use layoutEmail para o cabeçalho e rodapé padrão)
+ */
+export async function sendEmail({
+  to,
+  subject,
+  html,
+  fromName = 'Onda Dura',
+}: {
+  to: string;
+  subject: string;
+  html: string;
+  fromName?: string;
+}): Promise<{ success: boolean; error?: string }> {
   // Skip if Resend is not configured
   if (!resend) {
     console.warn('Resend API key not configured. Skipping email send.');
@@ -61,7 +78,7 @@ export async function sendFormConfirmationEmail({
       from: `${fromName} <${fromEmail}>`,
       to: [to],
       subject: subject,
-      html: formatEmailBody(body),
+      html,
     });
 
     if (error) {
@@ -96,6 +113,13 @@ function formatEmailBody(body: string): string {
   const urlRegex = /(https?:\/\/[^\s<]+)/g;
   const withLinks = formattedBody.replace(urlRegex, '<a href="$1" style="color: #06234f;">$1</a>');
   
+  return layoutEmail(withLinks);
+}
+
+/**
+ * Cabeçalho com o logo e rodapé padrão da Onda Dura em volta do conteúdo (HTML)
+ */
+export function layoutEmail(conteudo: string): string {
   return `
     <!DOCTYPE html>
     <html>
@@ -118,7 +142,7 @@ function formatEmailBody(body: string): string {
                 <!-- Content -->
                 <tr>
                   <td style="padding: 32px; color: #333333; font-size: 16px; line-height: 1.6;">
-                    ${withLinks}
+                    ${conteudo}
                   </td>
                 </tr>
                 

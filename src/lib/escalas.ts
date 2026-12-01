@@ -35,6 +35,15 @@ export function rotuloDia(inicio: Date) {
   return rotuloCulto(inicio).split(' às ')[0];
 }
 
+/** Quadro de detalhes dos e-mails de escala */
+export function detalhesEscala(ministerio: string, funcao: string, inicio: Date): [string, string][] {
+  return [
+    ['Ministério', ministerio.trim()],
+    ['Função', funcao],
+    ['Culto', rotuloCulto(inicio)],
+  ];
+}
+
 /**
  * Garante os cultos gerados pelos cultos recorrentes entre duas datas ("aaaa-mm-dd", inclusive).
  * Idempotente: a combinação (recorrente, início) é única.

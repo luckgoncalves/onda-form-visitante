@@ -3,7 +3,7 @@ import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { checkAuth } from '@/app/actions';
 import { notificar } from '@/lib/notificar';
-import { rotuloCulto, rotuloDia } from '@/lib/escalas';
+import { detalhesEscala, rotuloDia } from '@/lib/escalas';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,7 +45,9 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         body: `${user.name} não pode servir em ${vaga} — ${rotuloDia(escala.culto.inicio)}`,
         url: '/escalas',
         assunto: `${user.name} recusou a escala: ${vaga} — ${rotuloDia(escala.culto.inicio)}`,
-        texto: `${user.name} não pode servir em ${vaga} no culto de ${rotuloCulto(escala.culto.inicio)}. A vaga precisa de outra pessoa.`,
+        texto: `${user.name} recusou a escala e não pode servir:`,
+        detalhes: [['Pessoa', user.name], ...detalhesEscala(escala.ministerio.nome, escala.funcao.nome, escala.culto.inicio)],
+        complemento: 'A vaga precisa de outra pessoa.',
         acao: 'Abrir escalas',
       });
     }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkAuth } from '@/app/actions';
 import { notificar } from '@/lib/notificar';
-import { permissoesEscala, rotuloCulto, rotuloDia } from '@/lib/escalas';
+import { detalhesEscala, permissoesEscala, rotuloDia } from '@/lib/escalas';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +31,9 @@ export async function POST(_request: NextRequest, { params }: { params: { cultoI
           body: `Confirme sua escala de ${vaga} — ${rotuloDia(p.culto.inicio)}`,
           url: '/minhas-escalas',
           assunto: `Confirme sua escala: ${vaga} — ${rotuloDia(p.culto.inicio)}`,
-          texto: `Sua escala de ${vaga} no culto de ${rotuloCulto(p.culto.inicio)} ainda está aguardando sua resposta. Confirme se você pode servir ou recuse para a liderança encontrar outra pessoa.`,
+          texto: 'Sua escala ainda está aguardando sua resposta:',
+          detalhes: detalhesEscala(p.ministerio.nome, p.funcao.nome, p.culto.inicio),
+          complemento: 'Confirme se você pode servir ou recuse para a liderança encontrar outra pessoa.',
           acao: 'Confirmar ou recusar',
         });
       })
