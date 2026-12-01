@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { checkAuth } from '@/app/actions';
-import { sendPushToUser } from '@/lib/push';
+import { notificar } from '@/lib/notificar';
 import { dataLocal, membrosDoMinisterio, permissoesEscala, rotuloCulto, rotuloDia } from '@/lib/escalas';
 
 export const dynamic = 'force-dynamic';
@@ -77,18 +77,25 @@ export async function PUT(request: NextRequest, { params }: { params: { cultoId:
     }
 
     const vaga = `${funcao.ministerio.nome.trim()} · ${funcao.nome}`;
-    sendPushToUser(userId, {
-      title: 'Você foi escalado',
-      body: `Você foi escalado: ${vaga} — ${rotuloCulto(culto.inicio)}`,
-      url: '/minhas-escalas',
-    }).catch(() => {});
-    if (atual) {
-      sendPushToUser(atual.userId, {
-        title: 'Escala atualizada',
-        body: `Você foi removido da escala de ${vaga} — ${rotuloDia(culto.inicio)}`,
+    await Promise.all([
+      notificar([userId], {
+        title: 'Você foi escalado',
+        body: `Você foi escalado: ${vaga} — ${rotuloCulto(culto.inicio)}`,
         url: '/minhas-escalas',
-      }).catch(() => {});
-    }
+        assunto: `Você foi escalado: ${vaga} — ${rotuloDia(culto.inicio)}`,
+        texto: `Você foi escalado para servir em ${vaga} no culto de ${rotuloCulto(culto.inicio)}.\n\nConfirme se você pode servir. Se não puder, recuse para a liderança encontrar outra pessoa.`,
+        acao: 'Confirmar ou recusar',
+      }),
+      atual &&
+        notificar([atual.userId], {
+          title: 'Escala atualizada',
+          body: `Você foi removido da escala de ${vaga} — ${rotuloDia(culto.inicio)}`,
+          url: '/minhas-escalas',
+          assunto: `Você saiu da escala: ${vaga} — ${rotuloDia(culto.inicio)}`,
+          texto: `Você foi removido da escala de ${vaga} no culto de ${rotuloCulto(culto.inicio)}. Não precisa fazer nada.`,
+          acao: 'Ver minhas escalas',
+        }),
+    ]);
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof z.ZodError) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });
@@ -109,11 +116,15 @@ export async function DELETE(request: NextRequest, { params }: { params: { culto
     const { count } = await prisma.escala.deleteMany({ where: { id: atual.id, userId: atual.userId } });
     if (count === 0) return slotTaken();
 
-    sendPushToUser(atual.userId, {
+    const vaga = `${funcao.ministerio.nome.trim()} · ${funcao.nome}`;
+    await notificar([atual.userId], {
       title: 'Escala atualizada',
-      body: `Você foi removido da escala de ${funcao.ministerio.nome.trim()} · ${funcao.nome} — ${rotuloDia(culto.inicio)}`,
+      body: `Você foi removido da escala de ${vaga} — ${rotuloDia(culto.inicio)}`,
       url: '/minhas-escalas',
-    }).catch(() => {});
+      assunto: `Você saiu da escala: ${vaga} — ${rotuloDia(culto.inicio)}`,
+      texto: `Você foi removido da escala de ${vaga} no culto de ${rotuloCulto(culto.inicio)}. Não precisa fazer nada.`,
+      acao: 'Ver minhas escalas',
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof z.ZodError) return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 });

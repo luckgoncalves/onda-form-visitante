@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { checkAuth } from '@/app/actions';
-import { sendPushToUser } from '@/lib/push';
-import { permissoesEscala, rotuloDia } from '@/lib/escalas';
+import { notificar } from '@/lib/notificar';
+import { permissoesEscala, rotuloCulto, rotuloDia } from '@/lib/escalas';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,14 +23,18 @@ export async function POST(_request: NextRequest, { params }: { params: { cultoI
       },
     });
 
-    await Promise.allSettled(
-      pendentes.map((p) =>
-        sendPushToUser(p.userId, {
+    await Promise.all(
+      pendentes.map((p) => {
+        const vaga = `${p.ministerio.nome.trim()} · ${p.funcao.nome}`;
+        return notificar([p.userId], {
           title: 'Confirme sua escala',
-          body: `Confirme sua escala de ${p.ministerio.nome.trim()} · ${p.funcao.nome} — ${rotuloDia(p.culto.inicio)}`,
+          body: `Confirme sua escala de ${vaga} — ${rotuloDia(p.culto.inicio)}`,
           url: '/minhas-escalas',
-        })
-      )
+          assunto: `Confirme sua escala: ${vaga} — ${rotuloDia(p.culto.inicio)}`,
+          texto: `Sua escala de ${vaga} no culto de ${rotuloCulto(p.culto.inicio)} ainda está aguardando sua resposta. Confirme se você pode servir ou recuse para a liderança encontrar outra pessoa.`,
+          acao: 'Confirmar ou recusar',
+        });
+      })
     );
     return NextResponse.json({ enviados: pendentes.length });
   } catch (error) {

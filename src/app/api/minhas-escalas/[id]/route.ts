@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { checkAuth } from '@/app/actions';
-import { sendPushToUsers } from '@/lib/push';
-import { rotuloDia } from '@/lib/escalas';
+import { notificar } from '@/lib/notificar';
+import { rotuloCulto, rotuloDia } from '@/lib/escalas';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,11 +39,15 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
     // Recusou: avisa a liderança do ministério (a vaga continua com o nome, como "Recusou")
     if (status === 'RECUSADO' && escala.status !== 'RECUSADO') {
       const lideres = [escala.ministerio.liderId, escala.ministerio.coLiderId].filter((id): id is string => !!id);
-      sendPushToUsers(lideres, {
+      const vaga = `${escala.ministerio.nome.trim()} · ${escala.funcao.nome}`;
+      await notificar(lideres, {
         title: 'Escala recusada',
-        body: `${user.name} não pode servir em ${escala.ministerio.nome.trim()} · ${escala.funcao.nome} — ${rotuloDia(escala.culto.inicio)}`,
+        body: `${user.name} não pode servir em ${vaga} — ${rotuloDia(escala.culto.inicio)}`,
         url: '/escalas',
-      }).catch(() => {});
+        assunto: `${user.name} recusou a escala: ${vaga} — ${rotuloDia(escala.culto.inicio)}`,
+        texto: `${user.name} não pode servir em ${vaga} no culto de ${rotuloCulto(escala.culto.inicio)}. A vaga precisa de outra pessoa.`,
+        acao: 'Abrir escalas',
+      });
     }
     return NextResponse.json({ ok: true });
   } catch (error) {
