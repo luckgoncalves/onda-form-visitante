@@ -4,7 +4,7 @@ import { notificar } from '@/lib/notificar';
 import { dataLocal, detalhesEscala, rotuloCulto, rotuloDia, somarDias } from '@/lib/escalas';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 300;
+export const maxDuration = 60; // limite do plano Hobby da Vercel
 
 const DIAS_ANTES = 2;
 const OFFSET = '-03:00';
