@@ -45,6 +45,16 @@ export async function sendFormConfirmationEmail({
   return sendEmail({ to, subject, html: formatEmailBody(body), fromName });
 }
 
+// O Resend aceita até 2 envios por segundo: os envios desta instância saem em fila, espaçados
+const INTERVALO_ENVIO_MS = 550;
+let filaEnvio: Promise<unknown> = Promise.resolve();
+
+function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
+  const resultado = filaEnvio.then(tarefa);
+  filaEnvio = resultado.catch(() => undefined).then(() => new Promise((r) => setTimeout(r, INTERVALO_ENVIO_MS)));
+  return resultado;
+}
+
 /**
  * Envia um e-mail com HTML pronto (use layoutEmail para o cabeçalho e rodapé padrão)
  */
@@ -74,12 +84,12 @@ export async function sendEmail({
       );
     }
 
-    const { data, error } = await resend.emails.send({
+    const { data, error } = await naFila(() => resend.emails.send({
       from: `${fromName} <${fromEmail}>`,
       to: [to],
       subject: subject,
       html,
-    });
+    }));
 
     if (error) {
       console.error('Resend error:', error);
