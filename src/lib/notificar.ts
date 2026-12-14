@@ -22,7 +22,7 @@ function escapar(texto: string) {
   return texto.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-export function corpoEmail(nome: string, aviso: Aviso, link: string) {
+export function corpoEmail(nome: string, aviso: Pick<Aviso, 'texto' | 'detalhes' | 'complemento' | 'acao'>, link: string) {
   const paragrafo = (t: string) => `<p style="margin: 0 0 16px;">${escapar(t)}</p>`;
   const detalhes = aviso.detalhes?.length
     ? `<table role="presentation" style="width: 100%; border-collapse: collapse; margin: 8px 0 24px; background-color: #f3f4fb; border-radius: 12px;">

@@ -165,9 +165,12 @@ export default function LoginPage() {
                       )}
                     </Button>
                   </div>
-                )} 
+                )}
               />
-              
+              <Link href="/esqueci-senha" className="-mt-2 self-end text-sm text-primary hover:underline">
+                Esqueci minha senha
+              </Link>
+
               {error && (
                 <Alert variant="destructive">
                   <AlertDescription>{error}</AlertDescription>

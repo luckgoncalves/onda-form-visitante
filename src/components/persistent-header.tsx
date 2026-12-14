@@ -24,6 +24,8 @@ const routesWithoutAuthenticatedHeader = new Set([
   '/login',
   '/signup',
   '/change-password',
+  '/esqueci-senha',
+  '/redefinir-senha',
 ]);
 
 function shouldHideAuthenticatedHeader(pathname: string) {
