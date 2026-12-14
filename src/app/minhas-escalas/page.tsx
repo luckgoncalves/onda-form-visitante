@@ -7,7 +7,7 @@ import { checkAuth } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
-import { dataCulto, STATUS_ESCALA, StatusComPonto, StatusEscala } from '@/components/escalas/escala-ui';
+import { dataCulto, StatusComPonto, StatusEscala } from '@/components/escalas/escala-ui';
 
 type MinhaEscala = {
   id: string;
@@ -32,6 +32,17 @@ function rotuloData(data: string) {
   const semana = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'short' }).format(d).replace('.', '');
   const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' }).format(d);
   return { semana: semana.charAt(0).toUpperCase() + semana.slice(1), dia };
+}
+
+// Agrupa as datas (AAAA-MM-DD, já ordenadas) por mês: [['Dezembro', [...]], ['Janeiro', [...]]]
+function agruparPorMes(datas: string[]) {
+  const grupos = new Map<string, string[]>();
+  for (const data of datas) {
+    const mes = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', month: 'long' }).format(new Date(`${data}T12:00:00-03:00`));
+    const nome = mes.charAt(0).toUpperCase() + mes.slice(1);
+    grupos.set(nome, [...(grupos.get(nome) ?? []), data]);
+  }
+  return Array.from(grupos);
 }
 
 export default function MinhasEscalasPage() {
@@ -112,6 +123,8 @@ export default function MinhasEscalasPage() {
             body: JSON.stringify({ data }),
           });
       if (!res.ok) throw new Error();
+      const r = rotuloData(data);
+      toast({ title: marcado ? `${r.semana}, ${r.dia}: você está disponível` : `${r.semana}, ${r.dia}: marcado que você não pode servir` });
     } catch {
       setDados(anterior);
       toast({ title: 'Não foi possível salvar. Tente de novo.', variant: 'destructive' });
@@ -246,43 +259,75 @@ export default function MinhasEscalasPage() {
               )}
             </section>
 
-            <section aria-labelledby="titulo-indisp">
-              <h2 id="titulo-indisp" className="text-lg font-bold text-[#0E1024]">Indisponibilidade</h2>
-              <p className="mb-3 text-sm text-[#5B6478]">
-                Marque os dias em que você não pode servir. Vale para todos os seus ministérios e a liderança não consegue te escalar nesses dias.
-              </p>
+            <section aria-labelledby="titulo-indisp" className="rounded-[20px] border border-[#E3E6EF] bg-white p-4 sm:p-5">
+              <div className="flex items-start gap-3">
+                <div aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FEF3F2] text-[#B42318]">
+                  <CalendarX2 className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <h2 id="titulo-indisp" className="text-lg font-bold leading-tight text-[#0E1024]">Tem algum dia que você não pode servir?</h2>
+                  <p className="mt-1 text-sm text-[#5B6478]">
+                    <strong className="font-semibold text-[#0E1024]">Toque no dia</strong> para avisar que não pode. A liderança não te escala nesses dias, em nenhum ministério.
+                  </p>
+                </div>
+              </div>
+
               {dados.datas.length === 0 ? (
-                <p className="rounded-[20px] bg-white p-5 text-center text-[15px] text-[#5B6478]">Nenhum culto programado nas próximas semanas.</p>
+                <p className="mt-4 rounded-2xl bg-[#F5F6FA] p-4 text-center text-[15px] text-[#5B6478]">Nenhum culto programado nas próximas semanas.</p>
               ) : (
-                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
-                  {dados.datas.map((data) => {
-                    const marcado = dados.indisponiveis.includes(data);
-                    const r = rotuloData(data);
-                    return (
-                      <li key={data}>
-                        <button
-                          type="button"
-                          aria-pressed={marcado}
-                          aria-label={`${r.semana}, ${r.dia}: ${marcado ? 'indisponível' : 'disponível'}`}
-                          onClick={() => alternarIndisponivel(data)}
-                          className={cn(
-                            'flex min-h-[64px] w-full flex-col items-center justify-center rounded-2xl border text-sm transition-colors',
-                            marcado ? 'border-[#C9452F] bg-[#FEF3F2] text-[#B42318]' : 'border-[#E3E6EF] bg-white text-[#0E1024] hover:bg-[#F8F9FC]'
-                          )}
-                        >
-                          <span className="text-xs font-semibold uppercase">{r.semana}</span>
-                          <span className="font-bold">{r.dia}</span>
-                          {marcado && <span className="text-[11px] font-semibold">Indisponível</span>}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <>
+                  <p aria-live="polite" className={cn(
+                    'mt-4 rounded-xl px-3 py-2 text-[13px] font-semibold',
+                    dados.indisponiveis.length ? 'bg-[#FEF3F2] text-[#B42318]' : 'bg-[#EAF6F0] text-[#1E7A52]'
+                  )}>
+                    {dados.indisponiveis.length === 0
+                      ? 'Você está disponível em todos os dias abaixo.'
+                      : dados.indisponiveis.length === 1
+                        ? '1 dia marcado como "não posso".'
+                        : `${dados.indisponiveis.length} dias marcados como "não posso".`}
+                  </p>
+
+                  {agruparPorMes(dados.datas).map(([mes, datas]) => (
+                    <div key={mes} className="mt-4">
+                      <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.06em] text-[#5B6478]">{mes}</h3>
+                      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                        {datas.map((data) => {
+                          const marcado = dados.indisponiveis.includes(data);
+                          const r = rotuloData(data);
+                          return (
+                            <li key={data}>
+                              <button
+                                type="button"
+                                aria-pressed={marcado}
+                                aria-label={`${r.semana}, ${r.dia}: ${marcado ? 'não posso servir' : 'disponível'}`}
+                                onClick={() => alternarIndisponivel(data)}
+                                className={cn(
+                                  'flex min-h-[84px] w-full flex-col items-center justify-center gap-1 rounded-2xl border-[1.5px] px-1 py-2 transition-colors active:scale-[0.97]',
+                                  marcado
+                                    ? 'border-[#C9452F] bg-[#FEF3F2] text-[#B42318]'
+                                    : 'border-[#D6DAF0] bg-white text-[#0E1024] hover:border-onda-blue/40 hover:bg-[#F8F9FC]'
+                                )}
+                              >
+                                <span className="text-xs font-semibold uppercase">{r.semana}</span>
+                                <span className="text-base font-bold leading-none">{r.dia}</span>
+                                <span className={cn(
+                                  'mt-0.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                                  marcado ? 'bg-[#C9452F] text-white' : 'bg-[#EAF6F0] text-[#1E7A52]'
+                                )}>
+                                  {marcado ? <X aria-hidden="true" className="h-3 w-3" /> : <Check aria-hidden="true" className="h-3 w-3" />}
+                                  {marcado ? 'Não posso' : 'Posso'}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+
+                  <p className="mt-4 text-[13px] text-[#5B6478]">Mudou de ideia? É só tocar de novo no dia. Fica salvo na hora.</p>
+                </>
               )}
-              <p className="mt-3 flex items-center gap-1.5 text-[13px] text-[#5B6478]">
-                <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ backgroundColor: STATUS_ESCALA.RECUSADO.cor }} />
-                Dias marcados em vermelho estão indisponíveis.
-              </p>
             </section>
           </>
         )}
